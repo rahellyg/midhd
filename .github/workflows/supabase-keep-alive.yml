@@ -11,8 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Supabase API REST Endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL_MIDHD }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY_MIDHD }}
         run: |
-          curl -X GET "${{ secrets.SUPABASE_URL_MIDHD }}/rest/v1/" \
-          -H "apikey: ${{ secrets.SUPABASE_KEY_MIDHD }}" \
-          -H "Authorization: Bearer ${{ secrets.SUPABASE_KEY_MIDHD }}" \
-          -I
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::SUPABASE_URL_MIDHD / SUPABASE_KEY_MIDHD secrets are not set"
+            exit 1
+          fi
+          # Trailing slash in the secret would produce "//rest/v1/"
+          curl --fail --silent --show-error -I \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            "${SUPABASE_URL%/}/rest/v1/"
